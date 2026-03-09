@@ -26,6 +26,15 @@ def _estimate_recon_seconds(bank_rows: int, cbs_rows: int, match_ref: bool, matc
     sec = min(sec, 600)  # cap base at 10 min
     return sec + ESTIMATE_SPARE_SECONDS
 
+
+def _format_min_sec(seconds: float) -> str:
+    """Format seconds as 'X sec' if < 60, else 'X min Y sec'."""
+    s = int(round(seconds))
+    if s < 60:
+        return f"{s} sec"
+    m, s = divmod(s, 60)
+    return f"{m} min {s} sec"
+
 # Page configuration
 st.set_page_config(
     page_title="Bank Statement Reconciliation",
@@ -34,7 +43,7 @@ st.set_page_config(
     initial_sidebar_state="expanded"
 )
 
-# Custom CSS
+# Custom CSS (including recon-running math/finance animations)
 st.markdown("""
     <style>
     .main-header {
@@ -63,6 +72,49 @@ st.markdown("""
         border-radius: 0.5rem;
         padding: 1rem;
         margin: 1rem 0;
+    }
+    /* Recon running: math & finance animations */
+    .recon-anim-container {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 1.5rem;
+        padding: 1rem 1.5rem;
+        margin: 0.5rem 0;
+        background: linear-gradient(135deg, #e8f4fc 0%, #f0f7ff 50%, #e8f4fc 100%);
+        border-radius: 12px;
+        border: 1px solid #b8d4e8;
+    }
+    .recon-anim-container .recon-icon {
+        font-size: 2rem;
+        animation: recon-float 2s ease-in-out infinite;
+    }
+    .recon-anim-container .recon-icon:nth-child(1) { animation-delay: 0s; }
+    .recon-anim-container .recon-icon:nth-child(2) { animation-delay: 0.2s; }
+    .recon-anim-container .recon-icon:nth-child(3) { animation-delay: 0.4s; }
+    .recon-anim-container .recon-icon:nth-child(4) { animation-delay: 0.6s; }
+    .recon-anim-container .recon-icon:nth-child(5) { animation-delay: 0.8s; }
+    .recon-anim-container .recon-spin {
+        font-size: 2rem;
+        animation: recon-spin 1.5s linear infinite;
+    }
+    .recon-anim-container .recon-pulse {
+        font-size: 1.5rem;
+        color: #1f77b4;
+        font-weight: 600;
+        animation: recon-pulse 1.2s ease-in-out infinite;
+    }
+    @keyframes recon-float {
+        0%, 100% { transform: translateY(0); opacity: 1; }
+        50% { transform: translateY(-6px); opacity: 0.85; }
+    }
+    @keyframes recon-spin {
+        from { transform: rotate(0deg); }
+        to { transform: rotate(360deg); }
+    }
+    @keyframes recon-pulse {
+        0%, 100% { opacity: 1; transform: scale(1); }
+        50% { opacity: 0.7; transform: scale(1.05); }
     }
     </style>
 """, unsafe_allow_html=True)
@@ -242,11 +294,7 @@ def main():
                 bank_rows, cbs_rows,
                 match_by_reference, match_by_amount_date, match_by_description
             )
-            if est_sec < 60:
-                est_text = f"~{int(est_sec)} sec"
-            else:
-                est_text = f"~{est_sec / 60:.1f} min"
-            st.caption(f"⏱️ Est. time for {bank_rows:,} × {cbs_rows:,} rows (selected strategies): **{est_text}**")
+            st.caption(f"⏱️ Est. time for {bank_rows:,} × {cbs_rows:,} rows (selected strategies): **~{_format_min_sec(est_sec)}**")
         
         # Run Reconciliation Button
         if st.button("🔄 Run Reconciliation", type="primary", width='stretch'):
@@ -285,16 +333,33 @@ def main():
                 thread = threading.Thread(target=run_recon)
                 thread.start()
                 t0 = time.perf_counter()
+                anim_placeholder = st.empty()
                 timer_placeholder = st.empty()
+                recon_anim_html = """
+                <div class="recon-anim-container">
+                    <span class="recon-icon">📊</span>
+                    <span class="recon-icon">💰</span>
+                    <span class="recon-spin">🔢</span>
+                    <span class="recon-icon">📈</span>
+                    <span class="recon-icon">📋</span>
+                    <span class="recon-pulse">Reconciling…</span>
+                </div>
+                """
                 while not result_holder["done"]:
                     elapsed = time.perf_counter() - t0
                     remaining = est_sec - elapsed
+                    anim_placeholder.markdown(recon_anim_html, unsafe_allow_html=True)
                     if remaining >= 0:
-                        timer_placeholder.caption(f"⏱️ **Elapsed:** {elapsed:.0f} s  |  **Remaining:** ~{remaining:.0f} s")
+                        timer_placeholder.caption(
+                            f"⏱️ **Elapsed:** {_format_min_sec(elapsed)}  |  **Remaining:** ~{_format_min_sec(remaining)}"
+                        )
                     else:
-                        timer_placeholder.caption(f"⏱️ **Elapsed:** {elapsed:.0f} s  |  **Over by:** {-remaining:.0f} s")
+                        timer_placeholder.caption(
+                            f"⏱️ **Elapsed:** {_format_min_sec(elapsed)}  |  **Over by:** {_format_min_sec(-remaining)}"
+                        )
                     time.sleep(1)
                 thread.join()
+                anim_placeholder.empty()
                 timer_placeholder.empty()
 
                 if result_holder["error"]:
@@ -305,7 +370,7 @@ def main():
                     st.session_state.reconciliation_summary = result_holder["summary"]
                     st.session_state.reconciliation_done = True
                     st.session_state.recon_elapsed_sec = elapsed
-                    st.success(f"✅ Reconciliation completed in **{elapsed:.1f} sec**")
+                    st.success(f"✅ Reconciliation completed in **{_format_min_sec(elapsed)}**")
     
     # Main content area
     if st.session_state.bank_loaded and st.session_state.cbs_loaded:
@@ -325,7 +390,7 @@ def main():
             st.markdown("---")
             st.header("📈 Reconciliation Results")
             if st.session_state.get("recon_elapsed_sec") is not None:
-                st.caption(f"⏱️ Completed in **{st.session_state.recon_elapsed_sec:.1f} sec**")
+                st.caption(f"⏱️ Completed in **{_format_min_sec(st.session_state.recon_elapsed_sec)}**")
             summary = st.session_state.reconciliation_summary
             if summary['matched_count'] == 0 and (summary['total_bank_transactions'] > 0 and summary['total_cbs_transactions'] > 0):
                 st.warning(
