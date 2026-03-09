@@ -333,8 +333,8 @@ def main():
                 thread = threading.Thread(target=run_recon)
                 thread.start()
                 t0 = time.perf_counter()
-                anim_placeholder = st.empty()
-                timer_placeholder = st.empty()
+                # Single container so the loader is the only focus; no other interactions
+                loader_placeholder = st.empty()
                 recon_anim_html = """
                 <div class="recon-anim-container">
                     <span class="recon-icon">📊</span>
@@ -348,19 +348,17 @@ def main():
                 while not result_holder["done"]:
                     elapsed = time.perf_counter() - t0
                     remaining = est_sec - elapsed
-                    anim_placeholder.markdown(recon_anim_html, unsafe_allow_html=True)
                     if remaining >= 0:
-                        timer_placeholder.caption(
-                            f"⏱️ **Elapsed:** {_format_min_sec(elapsed)}  |  **Remaining:** ~{_format_min_sec(remaining)}"
-                        )
+                        time_text = f"**Elapsed:** {_format_min_sec(elapsed)}  ·  **Remaining:** ~{_format_min_sec(remaining)}"
                     else:
-                        timer_placeholder.caption(
-                            f"⏱️ **Elapsed:** {_format_min_sec(elapsed)}  |  **Over by:** {_format_min_sec(-remaining)}"
-                        )
+                        time_text = f"**Elapsed:** {_format_min_sec(elapsed)}  ·  **Over by:** {_format_min_sec(-remaining)}"
+                    with loader_placeholder.container():
+                        st.warning("⏳ **Reconciliation in progress.** Please wait — do not refresh or click. The loader below is your progress.")
+                        st.markdown(recon_anim_html, unsafe_allow_html=True)
+                        st.markdown(f"⏱️ {time_text}")
                     time.sleep(1)
                 thread.join()
-                anim_placeholder.empty()
-                timer_placeholder.empty()
+                loader_placeholder.empty()
 
                 if result_holder["error"]:
                     st.error(f"Error during reconciliation: {result_holder['error']}")
@@ -371,6 +369,9 @@ def main():
                     st.session_state.reconciliation_done = True
                     st.session_state.recon_elapsed_sec = elapsed
                     st.success(f"✅ Reconciliation completed in **{_format_min_sec(elapsed)}**")
+        
+        st.markdown("---")
+        st.caption("Developed by **Erick D. Makilagi** · [GitHub](https://github.com/makilagied)")
     
     # Main content area
     if st.session_state.bank_loaded and st.session_state.cbs_loaded:

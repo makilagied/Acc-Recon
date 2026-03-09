@@ -2,6 +2,11 @@
 
 A comprehensive tool for automatically reconciling bank statements against CBS (Core Banking System) statements. This application provides an intuitive web interface for uploading statements, configuring matching parameters, and analyzing reconciliation results.
 
+## Developer
+
+**Erick D. Makilagi**  
+GitHub: [@makilagied](https://github.com/makilagied)
+
 ## Features
 
 - 📁 **Multi-format Support**: Upload CSV and Excel (XLS/XLSX) files
@@ -179,6 +184,11 @@ Potential improvements:
 ## License
 
 This tool is provided as-is for reconciliation purposes.
+
+## Credits
+
+Developed by **Erick D. Makilagi**.  
+GitHub: [github.com/makilagied](https://github.com/makilagied)
 
 ## Support
 
