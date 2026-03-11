@@ -188,7 +188,7 @@ This tool is provided as-is for reconciliation purposes.
 ## Credits
 
 Developed by **Erick D. Makilagi**.  
-GitHub: [github.com/makilagied](https://github.com/makilagied)
+GitHub: [github.com/makilagied](https://github.com/makilagied) · [☕ Buy me a coffee](https://snippe.me/pay/makilagied)
 
 ## Support
 

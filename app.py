@@ -371,7 +371,7 @@ def main():
                     st.success(f"✅ Reconciliation completed in **{_format_min_sec(elapsed)}**")
         
         st.markdown("---")
-        st.caption("Developed by **Erick D. Makilagi** · [GitHub](https://github.com/makilagied)")
+        st.caption("Developed by **Erick D. Makilagi** · [GitHub](https://github.com/makilagied) · [☕ Buy me a coffee](https://snippe.me/pay/makilagied)")
     
     # Main content area
     if st.session_state.bank_loaded and st.session_state.cbs_loaded:
